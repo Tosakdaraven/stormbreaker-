@@ -3,9 +3,12 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stormbreaker-github
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -21,10 +24,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: stormbreaker-mod
-          path: dist/*.jar
+          path: stormbreaker-github/dist/*.jar
       - name: Guardar o log se der erro
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: log-de-erro
-          path: build.log
+          path: stormbreaker-github/build.log
