@@ -1,0 +1,21 @@
+STORMBREAKER - Forge 1.20.1
+
+COMPILAR PELO GITHUB
+1. Envie todo o conteúdo deste zip para a raiz de um repositório.
+2. Abra Actions > Compilar mod e espere ficar verde.
+3. Abra a execução e baixe "stormbreaker-mod" em Artifacts.
+
+INSTALAR
+Coloque na pasta "mods" (Forge 1.20.1, versão 47.x):
+ - o stormbreaker-1.20.1-1.0.0.jar
+ - o Player Animator (já vem junto no Artifacts)
+
+CONTROLES
+ Receita: 1 lingote de ferro + 2 blocos de ferro (linha de cima) + 2 gravetos (coluna do meio)
+ Botão esquerdo: 10 de dano (com a barra de ataque cheia)
+ Botão direito (segurar): raios, 6 de dano a cada meio segundo, alcance de 32 blocos
+ G: lança (8 de dano) / chama de volta (dá para trocar em Opções > Controles)
+ Espaço duas vezes, com o machado na mão: voar
+
+CRÉDITOS
+Modelo "STORMBREAKER" por Fred Drabble (CC-BY-4.0). Ver CREDITS.txt.

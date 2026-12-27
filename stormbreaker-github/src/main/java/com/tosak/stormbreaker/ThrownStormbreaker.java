@@ -1,0 +1,153 @@
+package com.tosak.stormbreaker;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.NetworkHooks;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+public class ThrownStormbreaker extends Entity {
+    public static final float DAMAGE = 8.0F;
+    private static final double SPEED = 1.6;
+    private static final double MAX_DISTANCE = 40.0;
+    private static final EntityDataAccessor<Boolean> STUCK =
+            SynchedEntityData.defineId(ThrownStormbreaker.class, EntityDataSerializers.BOOLEAN);
+
+    private UUID owner;
+    private Vec3 direction = Vec3.ZERO;
+    private boolean returning;
+    private double travelled;
+    private final Set<UUID> alreadyHit = new HashSet<>();
+
+    private double lerpX, lerpY, lerpZ;
+    private int lerpSteps;
+
+    public ThrownStormbreaker(EntityType<? extends ThrownStormbreaker> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+    }
+
+    public void launch(ServerPlayer player) {
+        owner = player.getUUID();
+        direction = player.getLookAngle().normalize();
+        Vec3 start = player.getEyePosition().add(0, -0.4, 0);
+        setPos(start.x, start.y, start.z);
+    }
+
+    public void recall() {
+        if (returning) return;
+        returning = true;
+        alreadyHit.clear();
+        entityData.set(STUCK, false);
+    }
+
+    public boolean isStuck() {
+        return entityData.get(STUCK);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            if (lerpSteps > 0) {
+                setPos(getX() + (lerpX - getX()) / lerpSteps, getY() + (lerpY - getY()) / lerpSteps,
+                        getZ() + (lerpZ - getZ()) / lerpSteps);
+                lerpSteps--;
+            }
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.4, getZ(), 0, 0, 0);
+            return;
+        }
+        ServerLevel server = (ServerLevel) level();
+        if (owner == null || !(server.getPlayerByUUID(owner) instanceof ServerPlayer player)
+                || !ThrowState.isCurrent(player, getUUID())) {
+            discard(); // o servidor devolve o machado ao dono (ver ThrowState)
+            return;
+        }
+        if (distanceToSqr(player) > 64 * 64) recall();
+        if (returning) {
+            Vec3 delta = player.getEyePosition().add(0, -0.5, 0).subtract(position());
+            if (delta.length() <= 2.2) {
+                if (player.isAlive()) {
+                    ThrowState.giveBack(player);
+                    discard();
+                }
+                return;
+            }
+            move(player, position().add(delta.normalize().scale(2.0)));
+        } else if (!isStuck()) {
+            Vec3 next = position().add(direction.scale(SPEED));
+            BlockHitResult block = level().clip(new ClipContext(position(), next,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            boolean blocked = block.getType() != HitResult.Type.MISS;
+            if (blocked) next = block.getLocation().subtract(direction.scale(0.3));
+            move(player, next);
+            travelled += SPEED;
+            if (blocked || travelled >= MAX_DISTANCE) {
+                entityData.set(STUCK, true);
+                server.playSound(null, blockPosition(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 1F, 0.8F);
+            }
+        }
+        if (tickCount % 6 == 0 && !isStuck()) {
+            server.playSound(null, blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.3F, 1.6F);
+        }
+    }
+
+    private void move(ServerPlayer player, Vec3 next) {
+        Vec3 from = position();
+        AABB path = new AABB(from, next).inflate(1.0);
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, path,
+                e -> e != player && e.isAlive())) {
+            AABB box = target.getBoundingBox().inflate(0.6);
+            if ((box.contains(from) || box.clip(from, next).isPresent()) && alreadyHit.add(target.getUUID())) {
+                target.hurt(level().damageSources().playerAttack(player), DAMAGE);
+            }
+        }
+        setPos(next.x, next.y, next.z);
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        lerpX = x;
+        lerpY = y;
+        lerpZ = z;
+        lerpSteps = 2;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        entityData.define(STUCK, false);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return NetworkHooks.getEntitySpawningPacket(this);
+    }
+}

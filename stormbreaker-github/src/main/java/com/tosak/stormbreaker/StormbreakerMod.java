@@ -1,0 +1,48 @@
+package com.tosak.stormbreaker;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+@Mod(StormbreakerMod.ID)
+public class StormbreakerMod {
+    public static final String ID = "stormbreaker";
+
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
+
+    public static final RegistryObject<Item> AXE = ITEMS.register("stormbreaker", StormbreakerItem::new);
+
+    public static final RegistryObject<EntityType<ThrownStormbreaker>> THROWN = ENTITIES.register("thrown_stormbreaker",
+            () -> EntityType.Builder.<ThrownStormbreaker>of(ThrownStormbreaker::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F).clientTrackingRange(8).updateInterval(1).noSave().fireImmune()
+                    .build("thrown_stormbreaker"));
+
+    public StormbreakerMod() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        bus.addListener(this::addToTab);
+        Network.register();
+        MinecraftForge.EVENT_BUS.register(new ServerEvents());
+    }
+
+    private void addToTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) event.accept(AXE);
+    }
+
+    public static ResourceLocation rl(String path) {
+        return new ResourceLocation(ID, path);
+    }
+}

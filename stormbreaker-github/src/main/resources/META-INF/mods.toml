@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="Uso pessoal (modelo 3D: CC-BY-4.0)"
+
+[[mods]]
+modId="stormbreaker"
+version="1.0.0"
+displayName="Stormbreaker"
+authors="TOSAK"
+credits="Modelo STORMBREAKER por Fred Drabble (CC-BY-4.0)"
+description="Machado Stormbreaker: raios, voo, arremesso e capa."
+
+[[dependencies.stormbreaker]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.stormbreaker]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.stormbreaker]]
+modId="playeranimator"
+mandatory=true
+versionRange="[1.0.2-rc1,)"
+ordering="AFTER"
+side="CLIENT"

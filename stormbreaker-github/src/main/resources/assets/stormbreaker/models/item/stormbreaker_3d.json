@@ -1,0 +1,6 @@
+{
+  "loader": "forge:obj",
+  "model": "stormbreaker:models/item/stormbreaker.obj",
+  "flip_v": true,
+  "textures": { "particle": "stormbreaker:item/stormbreaker_head" }
+}
