@@ -5,6 +5,7 @@ import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.InteractionHand;
@@ -12,14 +13,18 @@ import net.minecraft.world.InteractionHand;
 /** Poses de voo e de disparo dos raios, via Player Animator. */
 public class ThorPose implements IAnimation {
     private final AbstractClientPlayer player;
-    private float fly, flyO, fast, fastO, beam, beamO, delta;
+    private static final int SPIN_TICKS = 14;
+    private float fly, flyO, pull, pullO, tilt, tiltO, beam, beamO, delta;
+    private int spin;
+    private boolean wasFlying;
 
     public ThorPose(AbstractClientPlayer player) {
         this.player = player;
     }
 
     private boolean flying() {
-        return ClientState.isFlying(player.getId()) && ClientState.hasAxe(player.getId())
+        boolean inAir = player instanceof LocalPlayer ? player.getAbilities().flying : ClientState.isFlying(player.getId());
+        return inAir && ClientState.hasAxe(player.getId())
                 && (player.getMainHandItem().is(StormbreakerMod.AXE.get())
                 || player.getOffhandItem().is(StormbreakerMod.AXE.get()));
     }
@@ -36,12 +41,22 @@ public class ThorPose implements IAnimation {
     @Override
     public void tick() {
         flyO = fly;
-        fastO = fast;
+        pullO = pull;
+        tiltO = tilt;
         beamO = beam;
-        double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
-        boolean moving = flying() && dx * dx + dz * dz > 0.08;
-        fly = Mth.approach(fly, flying() ? 1F : 0F, 0.2F);
-        fast = Mth.approach(fast, moving ? 1F : 0F, 0.15F);
+        boolean flying = flying();
+        if (flying && !wasFlying) spin = SPIN_TICKS;
+        else if (spin > 0) spin--;
+        wasFlying = flying;
+
+        double dx = player.getX() - player.xo, dy = player.getY() - player.yo, dz = player.getZ() - player.zo;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        boolean moving = flying && (flat > 0.15 || dy > 0.1);
+        // subindo: corpo em pé; avançando: corpo deitado atrás do machado
+        float lean = moving ? (float) Mth.clamp(Math.atan2(flat, Math.max(dy, 0) + 0.08), 0.0, 1.35) : 0F;
+        fly = Mth.approach(fly, flying ? 1F : 0F, 0.2F);
+        pull = Mth.approach(pull, moving ? 1F : 0F, 0.15F);
+        tilt = Mth.approach(tilt, lean, 0.16F);
         beam = Mth.approach(beam, beaming() ? 1F : 0F, 0.34F);
     }
 
@@ -62,23 +77,34 @@ public class ThorPose implements IAnimation {
     public Vec3f get3DTransform(String part, TransformType type, float tickDelta, Vec3f value) {
         if (type != TransformType.ROTATION) return value;
         float f = Mth.lerp(delta, flyO, fly);
-        float s = Mth.lerp(delta, fastO, fast);
+        float p = Mth.lerp(delta, pullO, pull);
+        float t = Mth.lerp(delta, tiltO, tilt);
         float b = Mth.lerp(delta, beamO, beam);
         float pitch = player.getViewXRot(delta) * Mth.DEG_TO_RAD;
         float yaw = Mth.wrapDegrees(player.getViewYRot(delta) - Mth.lerp(delta, player.yBodyRotO, player.yBodyRot)) * Mth.DEG_TO_RAD;
+        float wave = Mth.sin((player.tickCount + delta) * 0.35F);
+        String arm = axeArm();
 
         if (part.equals("body")) {
-            return mix(value, new Vec3f(-1.25F * s, value.getY(), value.getZ()), f);
+            return mix(value, new Vec3f(-t, value.getY(), value.getZ()), f);
         }
-        if (part.equals(axeArm())) {
-            Vec3f out = mix(value, new Vec3f(Mth.lerp(s, -0.4F, -3.05F), 0F, 0F), f);
-            return mix(out, new Vec3f(-Mth.HALF_PI + pitch, yaw, 0F), b);
+        if (part.equals(arm)) {
+            Vec3f target = new Vec3f(Mth.lerp(p, -0.5F, -3.1F), 0F, 0F);
+            if (spin > 0) { // decolagem: gira o machado antes de ser puxado
+                target = new Vec3f(-(SPIN_TICKS - spin + delta) * 0.9F, 0F, 0F);
+            }
+            return mix(mix(value, target, f), new Vec3f(-Mth.HALF_PI + pitch, yaw, 0F), b);
+        }
+        if (part.equals("rightArm") || part.equals("leftArm")) {
+            float side = part.equals("rightArm") ? 1F : -1F;
+            return mix(value, new Vec3f(0.35F * p, 0F, (0.18F + 0.04F * wave) * side), f);
         }
         if (part.equals("head")) {
-            return mix(value, new Vec3f(value.getX() - 1.0F * s, value.getY(), value.getZ()), f);
+            return mix(value, new Vec3f(value.getX() - 0.8F * t, value.getY(), value.getZ()), f);
         }
         if (part.equals("rightLeg") || part.equals("leftLeg")) {
-            return mix(value, new Vec3f(0.12F, 0F, 0F), f);
+            float side = part.equals("rightLeg") ? 1F : -1F;
+            return mix(value, new Vec3f(0.12F + 0.1F * wave * side * (1F - p * 0.6F), 0F, 0.03F * side), f);
         }
         return value;
     }

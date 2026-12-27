@@ -1,6 +1,7 @@
 package com.tosak.stormbreaker;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -28,8 +29,8 @@ import java.util.UUID;
 
 public class ThrownStormbreaker extends Entity {
     public static final float DAMAGE = 8.0F;
-    private static final double SPEED = 1.6;
-    private static final double MAX_DISTANCE = 40.0;
+    private static final double SPEED = 2.2;
+    private static final double MAX_DISTANCE = 128.0;
     private static final EntityDataAccessor<Boolean> STUCK =
             SynchedEntityData.defineId(ThrownStormbreaker.class, EntityDataSerializers.BOOLEAN);
 
@@ -83,7 +84,7 @@ public class ThrownStormbreaker extends Entity {
             discard(); // o servidor devolve o machado ao dono (ver ThrowState)
             return;
         }
-        if (distanceToSqr(player) > 64 * 64) recall();
+        if (distanceToSqr(player) > 160 * 160) recall();
         if (returning) {
             Vec3 delta = player.getEyePosition().add(0, -0.5, 0).subtract(position());
             if (delta.length() <= 2.2) {
@@ -100,9 +101,15 @@ public class ThrownStormbreaker extends Entity {
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             boolean blocked = block.getType() != HitResult.Type.MISS;
             if (blocked) next = block.getLocation().subtract(direction.scale(0.3));
+            // fora da área que o servidor simula ele congelaria no ar, então volta
+            if (!blocked && !server.isPositionEntityTicking(BlockPos.containing(next))) {
+                recall();
+                return;
+            }
             move(player, next);
             travelled += SPEED;
-            if (blocked || travelled >= MAX_DISTANCE) {
+            if (!blocked && travelled >= MAX_DISTANCE) recall();
+            if (blocked) {
                 entityData.set(STUCK, true);
                 server.playSound(null, blockPosition(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 1F, 0.8F);
             }

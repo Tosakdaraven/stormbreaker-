@@ -34,6 +34,7 @@ public class AxeRenderer extends BlockEntityWithoutLevelRenderer {
         mc.getItemRenderer().renderModelLists(model, stack, light, overlay, pose, solid);
 
         if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.FIXED) return;
+        AxeTip.capture(context, pose);
 
         VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
         long time = Util.getMillis() / 90L;
@@ -41,7 +42,7 @@ public class AxeRenderer extends BlockEntityWithoutLevelRenderer {
         for (int i = 0; i < 4; i++) {
             Vec3 a = onHead(random);
             Vec3 b = i == 0 ? new Vec3(0.5, 0.25 + random.nextDouble() * 0.45, 0.5) : onHead(random);
-            Bolt.draw(glow, pose.last().pose(), a, b, 5, 0.12, 0.0035F, time + i * 977L, 0.35F, 0.65F, 1F);
+            Bolt.draw(glow, pose.last().pose(), a, b, 5, 0.12, 0.0035F, time + i * 977L, 1F, 0.78F, 0.02F);
         }
     }
 

@@ -17,11 +17,13 @@ public final class Bolt {
         for (int i = 1; i <= segments; i++) {
             Vec3 point = from.lerp(to, i / (double) segments);
             if (i < segments) {
-                point = point.add((random.nextDouble() - 0.5) * jitter, (random.nextDouble() - 0.5) * jitter,
-                        (random.nextDouble() - 0.5) * jitter);
+                double t = i / (double) segments;
+                double spread = jitter * Math.min(1.0, Math.min(t, 1.0 - t) * 4.0); // fecha nas pontas
+                point = point.add((random.nextDouble() - 0.5) * spread, (random.nextDouble() - 0.5) * spread,
+                        (random.nextDouble() - 0.5) * spread);
             }
-            segment(out, pose, previous, point, width * 3F, r, g, b, 0.25F); // brilho
-            segment(out, pose, previous, point, width, 1F, 1F, 0.9F, 0.8F);  // miolo
+            segment(out, pose, previous, point, width * 2.5F, r, g, b, 0.25F); // brilho
+            segment(out, pose, previous, point, width, 1F, 0.9F, 0.25F, 0.85F);  // miolo
             previous = point;
         }
     }

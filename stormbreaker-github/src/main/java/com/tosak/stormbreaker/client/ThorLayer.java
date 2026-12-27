@@ -20,7 +20,7 @@ import org.joml.Matrix4f;
 /** Capa vermelha + raios amarelos em volta da skin. */
 public class ThorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation CAPE = StormbreakerMod.rl("textures/entity/cape.png");
-    private static final int SEGMENTS = 10;
+    private static final int SEGMENTS = 14;
 
     public ThorLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
@@ -50,14 +50,19 @@ public class ThorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         Matrix4f matrix = pose.last().pose();
         Matrix3f normal = pose.last().normal();
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0F);
-        float step = 1.35F / SEGMENTS;
+        float step = 1.8F / SEGMENTS;
+        boolean flying = ClientState.isFlying(player.getId());
         float y = 0.0F, z = 0.17F, half = 0.27F;
         for (int i = 0; i < SEGMENTS; i++) {
             float t = (i + 1) / (float) SEGMENTS;
             float angle = 0.08F + lift * (0.4F + t * 0.6F) + Mth.sin(age * 0.18F - i * 0.7F) * (0.03F + lift * 0.12F) * t;
             float nextY = y + Mth.cos(angle) * step;
             float nextZ = z + Mth.sin(angle) * step;
-            float nextHalf = 0.27F + 0.14F * t;
+            if (!flying && nextY > 1.46F) { // chegou no chão
+                nextY = 1.46F;
+                nextZ = z + step;
+            }
+            float nextHalf = 0.28F + 0.18F * t;
             float v0 = i / (float) SEGMENTS, v1 = t;
             vertex(out, matrix, normal, -half, y, z, 0, v0, overlay, light);
             vertex(out, matrix, normal, half, y, z, 1, v0, overlay, light);

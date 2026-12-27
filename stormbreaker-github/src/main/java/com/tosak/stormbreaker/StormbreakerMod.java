@@ -26,7 +26,7 @@ public class StormbreakerMod {
 
     public static final RegistryObject<EntityType<ThrownStormbreaker>> THROWN = ENTITIES.register("thrown_stormbreaker",
             () -> EntityType.Builder.<ThrownStormbreaker>of(ThrownStormbreaker::new, MobCategory.MISC)
-                    .sized(0.8F, 0.8F).clientTrackingRange(8).updateInterval(1).noSave().fireImmune()
+                    .sized(0.8F, 0.8F).clientTrackingRange(12).updateInterval(1).noSave().fireImmune()
                     .build("thrown_stormbreaker"));
 
     public StormbreakerMod() {
