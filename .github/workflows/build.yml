@@ -1,0 +1,30 @@
+name: Compilar mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Compilar
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew build --stacktrace 2>&1 | tee build.log
+      - name: Juntar os jars
+        run: |
+          mkdir dist
+          cp build/libs/*.jar libs/*.jar dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stormbreaker-mod
+          path: dist/*.jar
+      - name: Guardar o log se der erro
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-de-erro
+          path: build.log
