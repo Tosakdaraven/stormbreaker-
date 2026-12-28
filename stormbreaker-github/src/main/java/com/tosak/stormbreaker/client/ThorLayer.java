@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -30,9 +31,9 @@ public class ThorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float age,
                        float headYaw, float headPitch) {
-        if (player.isInvisible() || !ClientState.hasAxe(player.getId())) return;
-        cape(pose, buffers, light, player, partialTick, age);
-        aura(pose, buffers, player, age);
+        if (player.isInvisible()) return;
+        if (ClientState.hasCape(player.getId())) cape(pose, buffers, light, player, partialTick, age);
+        if (ClientState.hasAxe(player.getId())) aura(pose, buffers, player, age);
     }
 
     private void cape(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
@@ -52,7 +53,7 @@ public class ThorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0F);
         float step = 1.8F / SEGMENTS;
         boolean flying = ClientState.isFlying(player.getId());
-        float y = 0.0F, z = 0.17F, half = 0.27F;
+        float y = 0.0F, z = player.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? 0.17F : 0.22F, half = 0.27F;
         for (int i = 0; i < SEGMENTS; i++) {
             float t = (i + 1) / (float) SEGMENTS;
             float angle = 0.08F + lift * (0.4F + t * 0.6F) + Mth.sin(age * 0.18F - i * 0.7F) * (0.03F + lift * 0.12F) * t;

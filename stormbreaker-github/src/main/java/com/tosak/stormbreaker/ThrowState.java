@@ -31,6 +31,11 @@ public final class ThrowState {
         return persisted(player).contains(KEY);
     }
 
+    /** A arma que está voando (vazio se nenhuma). */
+    public static ItemStack thrownWeapon(Player player) {
+        return isThrown(player) ? ItemStack.of(persisted(player).getCompound(KEY).getCompound("item")) : ItemStack.EMPTY;
+    }
+
     public static boolean isCurrent(Player player, UUID entity) {
         return isThrown(player) && persisted(player).getCompound(KEY).getUUID("entity").equals(entity);
     }

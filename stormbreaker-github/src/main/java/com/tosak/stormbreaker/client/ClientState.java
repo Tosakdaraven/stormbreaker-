@@ -1,16 +1,34 @@
 package com.tosak.stormbreaker.client;
 
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class ClientState {
     private static final Set<Integer> HAS_AXE = new HashSet<>();
     private static final Set<Integer> FLYING = new HashSet<>();
+    private static final Set<Integer> CAPES = new HashSet<>();
+    static final List<Effect> EFFECTS = new ArrayList<>();
+
+    record Effect(int type, Vec3 at, long start) {
+    }
+
+    public static void addEffect(int type, double x, double y, double z) {
+        EFFECTS.add(new Effect(type, new Vec3(x, y, z), System.currentTimeMillis()));
+    }
+
+    public static boolean hasCape(int id) {
+        return CAPES.contains(id);
+    }
 
     private ClientState() {
     }
 
-    public static void update(int id, boolean hasAxe, boolean flying) {
+    public static void update(int id, boolean hasAxe, boolean cape, boolean flying) {
+        if (cape) CAPES.add(id); else CAPES.remove(id);
         if (hasAxe) HAS_AXE.add(id); else HAS_AXE.remove(id);
         if (flying) FLYING.add(id); else FLYING.remove(id);
     }
@@ -26,5 +44,7 @@ public final class ClientState {
     public static void clear() {
         HAS_AXE.clear();
         FLYING.clear();
+        CAPES.clear();
+        EFFECTS.clear();
     }
 }

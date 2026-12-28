@@ -28,6 +28,8 @@ public class StormbreakerMod {
 
     public static final RegistryObject<Item> MJOLNIR = ITEMS.register("mjolnir", MjolnirItem::new);
 
+    public static final RegistryObject<Item> CAPE = ITEMS.register("cape", CapeItem::new);
+
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
     public static final RegistryObject<Block> MJOLNIR_ALTAR = BLOCKS.register("mjolnir", MjolnirBlock::new);
 
@@ -49,12 +51,14 @@ public class StormbreakerMod {
         Network.register();
         MinecraftForge.EVENT_BUS.register(new ServerEvents());
         MinecraftForge.EVENT_BUS.register(new MjolnirEvents());
+        MinecraftForge.EVENT_BUS.register(new CapeEvents());
     }
 
     private void addToTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(AXE);
             event.accept(MJOLNIR);
+            event.accept(CAPE);
         }
     }
 

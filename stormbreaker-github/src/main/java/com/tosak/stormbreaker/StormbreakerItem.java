@@ -51,9 +51,13 @@ public class StormbreakerItem extends SwordItem {
 
     /** Onde o raio termina: entidade, bloco ou alcance máximo. Usado no servidor e no desenho do raio. */
     public static HitResult traceBeam(Player player, float partialTick) {
+        return trace(player, partialTick, BEAM_RANGE);
+    }
+
+    public static HitResult trace(Player player, float partialTick, double range) {
         Level level = player.level();
         Vec3 from = player.getEyePosition(partialTick);
-        Vec3 to = from.add(player.getViewVector(partialTick).scale(BEAM_RANGE));
+        Vec3 to = from.add(player.getViewVector(partialTick).scale(range));
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(level, player, from, to,

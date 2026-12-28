@@ -2,6 +2,7 @@ package com.tosak.stormbreaker.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.tosak.stormbreaker.StormbreakerMod;
 import com.tosak.stormbreaker.ThrownStormbreaker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,9 +22,12 @@ public class ThrownRenderer extends EntityRenderer<ThrownStormbreaker> {
     public void render(ThrownStormbreaker axe, float yaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light) {
         pose.pushPose();
-        pose.translate(0, 0.4, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() * -1F + 90F));
-        pose.mulPose(Axis.ZP.rotationDegrees(axe.isStuck() ? -135F : (axe.tickCount + partialTick) * -47F));
+        boolean hammer = axe.weapon().is(StormbreakerMod.MJOLNIR.get());
+        // parada: apoiada pela cabeça, com o cabo para cima
+        pose.translate(0, axe.isStuck() ? (hammer ? 0.33 : 0.78) : 0.4, 0);
+        // a orientação é a do arremesso, fixa no mundo: dá para andar em volta e ver o 3D
+        pose.mulPose(Axis.YP.rotationDegrees(-90F - axe.getYRot()));
+        pose.mulPose(Axis.ZP.rotationDegrees(axe.isStuck() ? 180F : (axe.tickCount + partialTick) * -47F));
         pose.scale(1.6F, 1.6F, 1.6F);
         Minecraft.getInstance().getItemRenderer().renderStatic(axe.weapon(),
                 ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, axe.level(), axe.getId());

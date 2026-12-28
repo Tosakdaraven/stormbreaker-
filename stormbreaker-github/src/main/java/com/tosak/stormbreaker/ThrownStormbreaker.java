@@ -42,6 +42,7 @@ public class ThrownStormbreaker extends Entity {
     private Vec3 direction = Vec3.ZERO;
     private boolean returning;
     private double travelled;
+    private double fallSpeed;
     private final Set<UUID> alreadyHit = new HashSet<>();
 
     private double lerpX, lerpY, lerpZ;
@@ -60,6 +61,7 @@ public class ThrownStormbreaker extends Entity {
         entityData.set(WEAPON, stack);
         owner = player.getUUID();
         direction = player.getLookAngle().normalize();
+        setRot(player.getYRot(), 0);
         Vec3 start = player.getEyePosition().add(0, -0.4, 0);
         setPos(start.x, start.y, start.z);
     }
@@ -84,7 +86,7 @@ public class ThrownStormbreaker extends Entity {
                         getZ() + (lerpZ - getZ()) / lerpSteps);
                 lerpSteps--;
             }
-            level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.4, getZ(), 0, 0, 0);
+            if (!isStuck()) level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.4, getZ(), 0, 0, 0);
             return;
         }
         ServerLevel server = (ServerLevel) level();
@@ -123,8 +125,24 @@ public class ThrownStormbreaker extends Entity {
                 server.playSound(null, blockPosition(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 1F, 0.8F);
             }
         }
+        if (!returning && isStuck()) fall();
         if (tickCount % 6 == 0 && !isStuck()) {
             server.playSound(null, blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.3F, 1.6F);
+        }
+    }
+
+    /** Gravidade: cai até ter um bloco embaixo, e volta a cair se o bloco for quebrado. */
+    private void fall() {
+        double speed = Math.min(fallSpeed + 0.06, 2.0);
+        BlockHitResult ground = level().clip(new ClipContext(position().add(0, 0.05, 0),
+                position().add(0, -speed, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (ground.getType() != HitResult.Type.MISS) {
+            fallSpeed = 0;
+            if (Math.abs(ground.getLocation().y - getY()) > 0.001) setPos(getX(), ground.getLocation().y, getZ());
+        } else {
+            fallSpeed = speed;
+            setPos(getX(), getY() - speed, getZ());
+            if (getY() < level().getMinBuildHeight() - 16) recall();
         }
     }
 
