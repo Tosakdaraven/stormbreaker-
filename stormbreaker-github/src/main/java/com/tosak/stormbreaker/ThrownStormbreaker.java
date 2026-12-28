@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -34,6 +35,9 @@ public class ThrownStormbreaker extends Entity {
     private static final EntityDataAccessor<Boolean> STUCK =
             SynchedEntityData.defineId(ThrownStormbreaker.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<ItemStack> WEAPON =
+            SynchedEntityData.defineId(ThrownStormbreaker.class, EntityDataSerializers.ITEM_STACK);
+
     private UUID owner;
     private Vec3 direction = Vec3.ZERO;
     private boolean returning;
@@ -48,7 +52,12 @@ public class ThrownStormbreaker extends Entity {
         noPhysics = true;
     }
 
-    public void launch(ServerPlayer player) {
+    public ItemStack weapon() {
+        return entityData.get(WEAPON);
+    }
+
+    public void launch(ServerPlayer player, ItemStack stack) {
+        entityData.set(WEAPON, stack);
         owner = player.getUUID();
         direction = player.getLookAngle().normalize();
         Vec3 start = player.getEyePosition().add(0, -0.4, 0);
@@ -126,7 +135,8 @@ public class ThrownStormbreaker extends Entity {
                 e -> e != player && e.isAlive())) {
             AABB box = target.getBoundingBox().inflate(0.6);
             if ((box.contains(from) || box.clip(from, next).isPresent()) && alreadyHit.add(target.getUUID())) {
-                target.hurt(level().damageSources().playerAttack(player), DAMAGE);
+                target.hurt(level().damageSources().playerAttack(player),
+                        weapon().is(StormbreakerMod.MJOLNIR.get()) ? 9.0F : DAMAGE);
             }
         }
         setPos(next.x, next.y, next.z);
@@ -143,6 +153,7 @@ public class ThrownStormbreaker extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(STUCK, false);
+        entityData.define(WEAPON, ItemStack.EMPTY);
     }
 
     @Override

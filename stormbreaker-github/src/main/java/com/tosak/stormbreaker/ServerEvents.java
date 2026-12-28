@@ -14,7 +14,11 @@ public class ServerEvents {
 
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (event.phase == TickEvent.Phase.START) {
+            Dash.tick(event.player); // nos dois lados
+            return;
+        }
+        if (!(event.player instanceof ServerPlayer player)) return;
         ThrowState.recoverIfLost(player);
         updateFlight(player);
         if (player.tickCount % 5 == 0) {
@@ -23,15 +27,15 @@ public class ServerEvents {
     }
 
     private static boolean holdsAxe(ServerPlayer player) {
-        return player.getMainHandItem().is(StormbreakerMod.AXE.get())
-                || player.getOffhandItem().is(StormbreakerMod.AXE.get());
+        return StormbreakerMod.isWeapon(player.getMainHandItem())
+                || StormbreakerMod.isWeapon(player.getOffhandItem());
     }
 
     private static boolean hasAxe(ServerPlayer player) {
         if (ThrowState.isThrown(player)) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(StormbreakerMod.AXE.get())) return true;
+            if (StormbreakerMod.isWeapon(stack)) return true;
         }
         return false;
     }

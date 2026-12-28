@@ -9,3 +9,15 @@ Model License:
 
 If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
 This work is based on "STORMBREAKER" (https://sketchfab.com/3d-models/stormbreaker-fc7044fece3e4cfdbf31994faebc58e0) by Fred Drabble (https://sketchfab.com/FredDrabble) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Model Information:
+* title:	Mjolnir Thor Hammer
+* source:	https://sketchfab.com/3d-models/mjolnir-thor-hammer-93eaacb87a6141a7a7eca87c10a209ae
+* author:	FArHAn's 3D worKs (https://sketchfab.com/ThEpyThonISdEad)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Mjolnir Thor Hammer" (https://sketchfab.com/3d-models/mjolnir-thor-hammer-93eaacb87a6141a7a7eca87c10a209ae) by FArHAn's 3D worKs (https://sketchfab.com/ThEpyThonISdEad) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

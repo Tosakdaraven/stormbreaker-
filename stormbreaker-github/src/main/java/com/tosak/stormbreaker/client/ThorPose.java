@@ -16,7 +16,9 @@ public class ThorPose implements IAnimation {
     private static final int SPIN_TICKS = 14;
     private float fly, flyO, pull, pullO, tilt, tiltO, beam, beamO, delta;
     private int spin;
+    private float spinArm, spinArmO;
     private boolean wasFlying;
+    private double lastX = Double.NaN, lastY, lastZ;
 
     public ThorPose(AbstractClientPlayer player) {
         this.player = player;
@@ -25,17 +27,21 @@ public class ThorPose implements IAnimation {
     private boolean flying() {
         boolean inAir = player instanceof LocalPlayer ? player.getAbilities().flying : ClientState.isFlying(player.getId());
         return inAir && ClientState.hasAxe(player.getId())
-                && (player.getMainHandItem().is(StormbreakerMod.AXE.get())
-                || player.getOffhandItem().is(StormbreakerMod.AXE.get()));
+                && (StormbreakerMod.isWeapon(player.getMainHandItem())
+                || StormbreakerMod.isWeapon(player.getOffhandItem()));
     }
 
     private boolean beaming() {
         return player.isUsingItem() && player.getUseItem().is(StormbreakerMod.AXE.get());
     }
 
+    private boolean spinning() {
+        return player.isUsingItem() && player.getUseItem().is(StormbreakerMod.MJOLNIR.get());
+    }
+
     @Override
     public boolean isActive() {
-        return flying() || beaming() || fly > 0.001F || beam > 0.001F;
+        return flying() || beaming() || spinning() || spinArm > 0.001F || fly > 0.001F || beam > 0.001F;
     }
 
     @Override
@@ -44,19 +50,26 @@ public class ThorPose implements IAnimation {
         pullO = pull;
         tiltO = tilt;
         beamO = beam;
+        spinArmO = spinArm;
+        spinArm = Mth.approach(spinArm, spinning() ? 1F : 0F, 0.34F);
         boolean flying = flying();
         if (flying && !wasFlying) spin = SPIN_TICKS;
         else if (spin > 0) spin--;
         wasFlying = flying;
 
-        double dx = player.getX() - player.xo, dy = player.getY() - player.yo, dz = player.getZ() - player.zo;
+        // o Player Animator atualiza no começo do tick, quando xo == x; por isso comparamos com o tick anterior
+        if (Double.isNaN(lastX)) { lastX = player.getX(); lastY = player.getY(); lastZ = player.getZ(); }
+        double dx = player.getX() - lastX, dy = player.getY() - lastY, dz = player.getZ() - lastZ;
+        lastX = player.getX();
+        lastY = player.getY();
+        lastZ = player.getZ();
         double flat = Math.sqrt(dx * dx + dz * dz);
         boolean moving = flying && (flat > 0.15 || dy > 0.1);
         // subindo: corpo em pé; avançando: corpo deitado atrás do machado
-        float lean = moving ? (float) Mth.clamp(Math.atan2(flat, Math.max(dy, 0) + 0.08), 0.0, 1.35) : 0F;
+        float lean = moving ? (float) Mth.clamp(Math.atan2(flat, Math.max(dy, 0) + 0.02), 0.0, 1.5) : 0F;
         fly = Mth.approach(fly, flying ? 1F : 0F, 0.2F);
         pull = Mth.approach(pull, moving ? 1F : 0F, 0.15F);
-        tilt = Mth.approach(tilt, lean, 0.16F);
+        tilt = Mth.approach(tilt, lean, 0.2F);
         beam = Mth.approach(beam, beaming() ? 1F : 0F, 0.34F);
     }
 
@@ -67,8 +80,8 @@ public class ThorPose implements IAnimation {
 
     /** Braço que segura o machado. */
     private String axeArm() {
-        InteractionHand hand = beaming() ? player.getUsedItemHand()
-                : player.getMainHandItem().is(StormbreakerMod.AXE.get()) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        InteractionHand hand = beaming() || spinning() ? player.getUsedItemHand()
+                : StormbreakerMod.isWeapon(player.getMainHandItem()) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         return arm == HumanoidArm.RIGHT ? "rightArm" : "leftArm";
     }
@@ -93,7 +106,9 @@ public class ThorPose implements IAnimation {
             if (spin > 0) { // decolagem: gira o machado antes de ser puxado
                 target = new Vec3f(-(SPIN_TICKS - spin + delta) * 0.9F, 0F, 0F);
             }
-            return mix(mix(value, target, f), new Vec3f(-Mth.HALF_PI + pitch, yaw, 0F), b);
+            Vec3f out = mix(mix(value, target, f), new Vec3f(-Mth.HALF_PI + pitch, yaw, 0F), b);
+            float side = arm.equals("rightArm") ? 1F : -1F; // braço ao lado do corpo para girar o martelo
+            return mix(out, new Vec3f(-0.75F, 0F, 0.35F * side), Mth.lerp(delta, spinArmO, spinArm));
         }
         if (part.equals("rightArm") || part.equals("leftArm")) {
             float side = part.equals("rightArm") ? 1F : -1F;

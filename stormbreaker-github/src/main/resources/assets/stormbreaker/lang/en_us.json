@@ -1,6 +1,11 @@
 {
   "item.stormbreaker.stormbreaker": "Stormbreaker",
   "entity.stormbreaker.thrown_stormbreaker": "Stormbreaker",
-  "key.stormbreaker.throw": "Throw / recall the axe",
-  "key.categories.stormbreaker": "Stormbreaker"
+  "key.stormbreaker.throw": "Throw / recall the weapon",
+  "key.categories.stormbreaker": "Stormbreaker",
+  "item.stormbreaker.mjolnir": "Mjolnir",
+  "block.stormbreaker.mjolnir": "Mjolnir",
+  "message.stormbreaker.unworthy": "You are not worthy of lifting Mjolnir.",
+  "message.stormbreaker.locate": "Mjolnir rests at X=%s Y=%s Z=%s (%s)",
+  "message.stormbreaker.last_seen": "Mjolnir has been lifted. Last seen at X=%s Y=%s Z=%s (%s)"
 }

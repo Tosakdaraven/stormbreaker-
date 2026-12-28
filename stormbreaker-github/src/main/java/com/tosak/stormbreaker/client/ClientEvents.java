@@ -72,7 +72,7 @@ public final class ClientEvents {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
         LocalPlayer self = Minecraft.getInstance().player;
-        boolean pulled = self.getAbilities().flying && self.getMainHandItem().is(StormbreakerMod.AXE.get())
+        boolean pulled = self.getAbilities().flying && StormbreakerMod.isWeapon(self.getMainHandItem())
                 && self.getDeltaMovement().lengthSqr() > 0.02 && !self.isUsingItem();
         pullOld = pull;
         pull = Mth.approach(pull, pulled ? 1F : 0F, 0.12F);
@@ -90,7 +90,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void input(MovementInputUpdateEvent event) {
         Player player = event.getEntity();
-        if (player.isUsingItem() && player.getUseItem().is(StormbreakerMod.AXE.get())) {
+        if (player.isUsingItem() && StormbreakerMod.isWeapon(player.getUseItem())) {
             event.getInput().leftImpulse *= 5F;   // o jogo multiplica por 0.2 ao usar item
             event.getInput().forwardImpulse *= 5F;
         }

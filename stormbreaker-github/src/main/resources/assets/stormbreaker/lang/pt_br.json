@@ -1,6 +1,11 @@
 {
   "item.stormbreaker.stormbreaker": "Stormbreaker",
   "entity.stormbreaker.thrown_stormbreaker": "Stormbreaker",
-  "key.stormbreaker.throw": "Lançar / chamar o machado",
-  "key.categories.stormbreaker": "Stormbreaker"
+  "key.stormbreaker.throw": "Lançar / chamar a arma",
+  "key.categories.stormbreaker": "Stormbreaker",
+  "item.stormbreaker.mjolnir": "Mjolnir",
+  "block.stormbreaker.mjolnir": "Mjolnir",
+  "message.stormbreaker.unworthy": "Você não é digno de erguer o Mjolnir.",
+  "message.stormbreaker.locate": "O Mjolnir repousa em X=%s Y=%s Z=%s (%s)",
+  "message.stormbreaker.last_seen": "O Mjolnir já foi erguido. Visto por último em X=%s Y=%s Z=%s (%s)"
 }

@@ -6,6 +6,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -24,6 +26,15 @@ public class StormbreakerMod {
 
     public static final RegistryObject<Item> AXE = ITEMS.register("stormbreaker", StormbreakerItem::new);
 
+    public static final RegistryObject<Item> MJOLNIR = ITEMS.register("mjolnir", MjolnirItem::new);
+
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+    public static final RegistryObject<Block> MJOLNIR_ALTAR = BLOCKS.register("mjolnir", MjolnirBlock::new);
+
+    public static boolean isWeapon(ItemStack stack) {
+        return stack.is(AXE.get()) || stack.is(MJOLNIR.get());
+    }
+
     public static final RegistryObject<EntityType<ThrownStormbreaker>> THROWN = ENTITIES.register("thrown_stormbreaker",
             () -> EntityType.Builder.<ThrownStormbreaker>of(ThrownStormbreaker::new, MobCategory.MISC)
                     .sized(0.8F, 0.8F).clientTrackingRange(12).updateInterval(1).noSave().fireImmune()
@@ -33,13 +44,18 @@ public class StormbreakerMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(bus);
         ENTITIES.register(bus);
+        BLOCKS.register(bus);
         bus.addListener(this::addToTab);
         Network.register();
         MinecraftForge.EVENT_BUS.register(new ServerEvents());
+        MinecraftForge.EVENT_BUS.register(new MjolnirEvents());
     }
 
     private void addToTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COMBAT) event.accept(AXE);
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(AXE);
+            event.accept(MJOLNIR);
+        }
     }
 
     public static ResourceLocation rl(String path) {

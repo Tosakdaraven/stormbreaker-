@@ -52,10 +52,10 @@ public final class ThrowState {
         }
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
-            if (!stack.is(StormbreakerMod.AXE.get())) continue;
+            if (!StormbreakerMod.isWeapon(stack)) continue;
             ThrownStormbreaker axe = StormbreakerMod.THROWN.get().create(player.serverLevel());
             if (axe == null) return;
-            axe.launch(player);
+            axe.launch(player, stack.copy());
             CompoundTag tag = new CompoundTag();
             tag.put("item", stack.copy().save(new CompoundTag()));
             tag.putUUID("entity", axe.getUUID());

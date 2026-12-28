@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.tosak.stormbreaker.StormbreakerMod;
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -36,6 +38,12 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void models(ModelEvent.RegisterAdditional event) {
         event.register(AxeRenderer.MODEL);
+        event.register(AxeRenderer.MJOLNIR_MODEL);
+    }
+
+    @SubscribeEvent
+    public static void renderTypes(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemBlockRenderTypes.setRenderLayer(StormbreakerMod.MJOLNIR_ALTAR.get(), RenderType.cutout()));
     }
 
     @SubscribeEvent

@@ -1,0 +1,8 @@
+{
+  "loader": "forge:obj",
+  "model": "stormbreaker:models/item/mjolnir.obj",
+  "flip_v": true,
+  "textures": {
+    "particle": "stormbreaker:item/mjolnir"
+  }
+}
