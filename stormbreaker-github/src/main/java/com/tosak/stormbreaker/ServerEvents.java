@@ -19,7 +19,7 @@ public class ServerEvents {
     private static final UUID HEALTH_ID = UUID.fromString("6a1f6c0e-2d1b-4a8f-9a43-6f2a0b7c1d11");
     private static final UUID ARMOR_ID = UUID.fromString("b3d9a2f4-77c5-4e0a-8a3e-1c9d5e4f2a22");
     private static final String GRANTED = "stormbreakerFlight";
-    private static final String NO_FALL = "stormbreakerNoFall";
+    static final String NO_FALL = "stormbreakerNoFall";
 
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -31,7 +31,13 @@ public class ServerEvents {
         ThrowState.recoverIfLost(player);
         updateFlight(player);
         boolean weapon = hasAxe(player);
-        boolean cape = !CapeSlot.stored(player).isEmpty() || hasStormbreaker(player);
+        // com o Curios, a capa do espaço antigo volta para o inventário
+        ItemStack old = CapeSlot.stored(player);
+        if (CuriosCompat.loaded() && !old.isEmpty() && player.getInventory().add(old.copy())) {
+            CapeSlot.store(player, ItemStack.EMPTY);
+        }
+        boolean cape = !CapeSlot.stored(player).isEmpty() || hasStormbreaker(player) || CuriosCompat.wearsCape(player);
+        Bifrost.tick(player);
         modifier(player, Attributes.MAX_HEALTH, HEALTH_ID, "stormbreaker health", 12.0, weapon, true);
         modifier(player, Attributes.ARMOR, ARMOR_ID, "stormbreaker cape", 20.0, cape, false);
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
@@ -76,7 +82,7 @@ public class ServerEvents {
             data.putInt("mjolnirIdle", ticks);
             if (ticks > 10 || !hammer) data.remove(Dash.FLIGHT);
         }
-        return holding(player, StormbreakerMod.AXE.get()) || hammer && data.getBoolean(Dash.FLIGHT);
+        return Bifrost.active(player) || holding(player, StormbreakerMod.AXE.get()) || hammer && data.getBoolean(Dash.FLIGHT);
     }
 
     private static boolean hasAxe(ServerPlayer player) {

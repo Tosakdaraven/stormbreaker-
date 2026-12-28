@@ -11,5 +11,6 @@
   "item.stormbreaker.cape": "Capa Vermelha",
   "key.stormbreaker.power": "Poder da arma",
   "message.stormbreaker.cooldown": "Recarregando: %ss",
-  "message.stormbreaker.no_target": "Mire em uma criatura."
+  "message.stormbreaker.no_target": "Mire em uma criatura.",
+  "key.stormbreaker.bifrost": "Abrir a Bifrost"
 }

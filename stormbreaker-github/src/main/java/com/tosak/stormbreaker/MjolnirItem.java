@@ -20,7 +20,7 @@ public class MjolnirItem extends SwordItem {
 
     public MjolnirItem() {
         // 1 (jogador) + 4 (netherite) + 8 = 13 de dano
-        super(Tiers.NETHERITE, 8, -3.0F, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+        super(Tiers.NETHERITE, 8, -2.5F, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override

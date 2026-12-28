@@ -40,7 +40,16 @@ public final class Network {
     public record Effect(int type, double x, double y, double z) {
     }
 
-    public static final int SHOCKWAVE = 0, SLAM = 1, STRIKE = 2;
+    public static final int SHOCKWAVE = 0, SLAM = 1, STRIKE = 2, BIFROST = 3, BIFROST_END = 4, BIFROST_ARRIVE = 5;
+
+    public record BifrostKey() {
+    }
+
+    public record BifrostOpen() {
+    }
+
+    public record BifrostChoice(int destination) {
+    }
 
     public static void register() {
         CHANNEL.registerMessage(0, ThrowKey.class, (msg, buf) -> {
@@ -55,6 +64,19 @@ public final class Network {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(5, Impact.class, (msg, buf) -> {
         }, buf -> new Impact(), (msg, context) -> onServer(context, Dash::impact),
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(6, BifrostKey.class, (msg, buf) -> {
+        }, buf -> new BifrostKey(), (msg, context) -> onServer(context, Bifrost::start),
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(7, BifrostOpen.class, (msg, buf) -> {
+        }, buf -> new BifrostOpen(), (msg, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.tosak.stormbreaker.client.BifrostClient.open()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(8, BifrostChoice.class, (msg, buf) -> buf.writeVarInt(msg.destination()),
+                buf -> new BifrostChoice(buf.readVarInt()),
+                (msg, context) -> onServer(context, player -> Bifrost.choose(player, msg.destination())),
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(4, Effect.class, (msg, buf) -> {
             buf.writeVarInt(msg.type());
@@ -105,6 +127,10 @@ public final class Network {
     public static void sendState(ServerPlayer player, boolean hasWeapon, boolean cape, boolean flying) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new State(player.getId(), hasWeapon, cape, flying));
+    }
+
+    public static void openBifrost(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BifrostOpen());
     }
 
     public static void sendEffect(ServerPlayer player, int type, net.minecraft.world.phys.Vec3 at) {

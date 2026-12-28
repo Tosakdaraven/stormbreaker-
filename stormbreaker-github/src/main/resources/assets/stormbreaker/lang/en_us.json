@@ -11,5 +11,6 @@
   "item.stormbreaker.cape": "Red Cape",
   "key.stormbreaker.power": "Weapon power",
   "message.stormbreaker.cooldown": "Recharging: %ss",
-  "message.stormbreaker.no_target": "Aim at a creature."
+  "message.stormbreaker.no_target": "Aim at a creature.",
+  "key.stormbreaker.bifrost": "Open the Bifrost"
 }

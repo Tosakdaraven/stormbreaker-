@@ -21,7 +21,7 @@ public class CapeItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer server && CapeSlot.stored(server).isEmpty()) {
+        if (!CuriosCompat.loaded() && player instanceof ServerPlayer server && CapeSlot.stored(server).isEmpty()) {
             CapeSlot.store(server, held.copy());
             player.setItemInHand(hand, ItemStack.EMPTY);
             level.playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1F, 1F);

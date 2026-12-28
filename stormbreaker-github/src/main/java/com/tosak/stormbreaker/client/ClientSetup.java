@@ -24,6 +24,9 @@ public final class ClientSetup {
     public static final KeyMapping POWER_KEY = new KeyMapping("key.stormbreaker.power",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.stormbreaker");
 
+    public static final KeyMapping BIFROST_KEY = new KeyMapping("key.stormbreaker.bifrost",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.stormbreaker");
+
     private ClientSetup() {
     }
 
@@ -37,6 +40,7 @@ public final class ClientSetup {
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(THROW_KEY);
         event.register(POWER_KEY);
+        event.register(BIFROST_KEY);
     }
 
     @SubscribeEvent

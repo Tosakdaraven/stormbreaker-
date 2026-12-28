@@ -1,5 +1,6 @@
 package com.tosak.stormbreaker.client;
 
+import com.tosak.stormbreaker.Network;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -17,7 +18,12 @@ public final class ClientState {
     }
 
     public static void addEffect(int type, double x, double y, double z) {
-        EFFECTS.add(new Effect(type, new Vec3(x, y, z), System.currentTimeMillis()));
+        Vec3 at = new Vec3(x, y, z);
+        if (type == Network.BIFROST_END) {
+            EFFECTS.removeIf(e -> e.type() == Network.BIFROST && e.at().distanceToSqr(at) < 16);
+            return;
+        }
+        EFFECTS.add(new Effect(type, at, System.currentTimeMillis()));
     }
 
     public static boolean hasCape(int id) {

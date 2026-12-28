@@ -3,6 +3,8 @@ package com.tosak.stormbreaker.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import org.joml.Matrix4f;
+import com.tosak.stormbreaker.CuriosCompat;
 import com.tosak.stormbreaker.Network;
 import com.tosak.stormbreaker.StormbreakerItem;
 import com.tosak.stormbreaker.StormbreakerMod;
@@ -87,6 +89,10 @@ public final class ClientEvents {
         while (ClientSetup.THROW_KEY.consumeClick()) {
             Network.CHANNEL.sendToServer(new Network.ThrowKey());
         }
+        BifrostClient.tick();
+        while (ClientSetup.BIFROST_KEY.consumeClick()) {
+            Network.CHANNEL.sendToServer(new Network.BifrostKey());
+        }
         while (ClientSetup.POWER_KEY.consumeClick()) {
             Network.CHANNEL.sendToServer(new Network.PowerKey());
         }
@@ -95,6 +101,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientState.clear();
+        BifrostClient.reset();
     }
 
     /**
@@ -105,6 +112,14 @@ public final class ClientEvents {
     public static void input(MovementInputUpdateEvent event) {
         Player player = event.getEntity();
         Input input = event.getInput();
+        if (BifrostClient.active()) { // sugado para cima pela luz
+            player.setDeltaMovement(0, BifrostClient.lift(), 0);
+            input.leftImpulse = 0;
+            input.forwardImpulse = 0;
+            input.jumping = false;
+            input.shiftKeyDown = false;
+            return;
+        }
         boolean weapon = StormbreakerMod.isWeapon(player.getMainHandItem())
                 || StormbreakerMod.isWeapon(player.getOffhandItem());
         if (player.getAbilities().flying && weapon) {
@@ -121,7 +136,7 @@ public final class ClientEvents {
     }
 
     private static boolean overCape(Screen screen, double mouseX, double mouseY) {
-        if (!(screen instanceof InventoryScreen inventory)) return false;
+        if (CuriosCompat.loaded() || !(screen instanceof InventoryScreen inventory)) return false;
         double x = mouseX - inventory.getGuiLeft(), y = mouseY - inventory.getGuiTop();
         return x >= 76 && x < 94 && y >= 25 && y < 43;
     }
@@ -130,7 +145,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void capeSlot(ContainerScreenEvent.Render.Foreground event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!(event.getContainerScreen() instanceof InventoryScreen) || mc.player == null) return;
+        if (CuriosCompat.loaded() || !(event.getContainerScreen() instanceof InventoryScreen) || mc.player == null) return;
         GuiGraphics graphics = event.getGuiGraphics();
         graphics.fill(76, 25, 94, 43, 0xFF373737);
         graphics.fill(77, 26, 94, 43, 0xFFFFFFFF);
@@ -201,14 +216,17 @@ public final class ClientEvents {
     /** Onda de choque, explosão no chão e raio do céu (tudo amarelo). */
     private static void effects(MultiBufferSource.BufferSource buffers, PoseStack pose) {
         long now = System.currentTimeMillis();
-        ClientState.EFFECTS.removeIf(e -> now - e.start() > 600);
+        ClientState.EFFECTS.removeIf(e -> now - e.start()
+                > (e.type() == Network.BIFROST ? 36000 : e.type() == Network.BIFROST_ARRIVE ? 2500 : 600));
         if (ClientState.EFFECTS.isEmpty()) return;
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
         for (ClientState.Effect effect : ClientState.EFFECTS) {
             float age = (now - effect.start()) / 600F;
             Vec3 at = effect.at();
             long seed = effect.start() + now / 60L * 131L;
-            if (effect.type() == Network.SHOCKWAVE) {
+            if (effect.type() == Network.BIFROST || effect.type() == Network.BIFROST_ARRIVE) {
+                bifrost(out, pose.last().pose(), at, now);
+            } else if (effect.type() == Network.SHOCKWAVE) {
                 double radius = 0.5 + 5.5 * Math.min(1F, age * 1.5F);
                 for (double height : new double[]{0.2, 1.0}) {
                     for (int i = 0; i < 24; i++) {
@@ -232,6 +250,30 @@ public final class ClientEvents {
                             seed + i * 977L, 1F, 0.78F, 0.02F);
                 }
             }
+        }
+    }
+
+    /** Coluna de luz com as cores do arco-íris, girando até o céu. */
+    private static void bifrost(VertexConsumer out, Matrix4f matrix, Vec3 at, long now) {
+        float spin = (now % 4000L) / 4000F;
+        int sides = 14;
+        for (double[] layer : new double[][]{{1.0, 0.22}, {1.5, 0.09}}) {
+            for (int i = 0; i < sides; i++) {
+                float hue = (i / (float) sides + spin) % 1F;
+                int rgb = Mth.hsvToRgb(hue, 0.85F, 1F);
+                float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, b = (rgb & 255) / 255F;
+                Vec3 a = ring(at, layer[0], i, sides, -0.2), c = ring(at, layer[0], i + 1, sides, -0.2);
+                Vec3[] quad = {a, c, c.add(0, 250, 0), a.add(0, 250, 0)};
+                for (int k = 0; k < 8; k++) { // as duas faces
+                    Vec3 v = quad[k < 4 ? k : 7 - k];
+                    out.vertex(matrix, (float) v.x, (float) v.y, (float) v.z).color(r, g, b, (float) layer[1]).endVertex();
+                }
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            int rgb = Mth.hsvToRgb((spin * 3F + i / 3F) % 1F, 0.7F, 1F);
+            Bolt.draw(out, matrix, at, at.add(0, 40, 0), 30, 1.8, 0.03F, now / 70L + i * 53L,
+                    (rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F);
         }
     }
 
