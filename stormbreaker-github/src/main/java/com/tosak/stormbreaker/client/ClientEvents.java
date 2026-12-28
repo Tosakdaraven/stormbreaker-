@@ -53,6 +53,20 @@ public final class ClientEvents {
         AxeTip.renderingPlayer = -1;
     }
 
+    /** Primeira pessoa: ergue a arma e bate no chão. */
+    @SubscribeEvent
+    public static void slamHand(RenderHandEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || event.getHand() != InteractionHand.MAIN_HAND) return;
+        long ms = ClientState.slamTime(mc.player.getId());
+        if (ms < 0) return;
+        float raise = Mth.clamp(ms / 300F, 0F, 1F);
+        float hit = Mth.clamp((ms - 350) / 150F, 0F, 1F);
+        float out = Mth.clamp((ClientState.SLAM_MILLIS - ms) / 200F, 0F, 1F);
+        event.getPoseStack().translate(0, (0.35F * raise - 0.85F * hit) * out, -0.15F * hit * out);
+        event.getPoseStack().mulPose(Axis.XP.rotationDegrees((15F * raise - 45F * hit) * out));
+    }
+
     /** Primeira pessoa: o machado vai para a frente e puxa o jogador. */
     @SubscribeEvent
     public static void hand(RenderHandEvent event) {
@@ -90,6 +104,9 @@ public final class ClientEvents {
             Network.CHANNEL.sendToServer(new Network.ThrowKey());
         }
         BifrostClient.tick();
+        while (ClientSetup.STORM_KEY.consumeClick()) {
+            Network.CHANNEL.sendToServer(new Network.StormKey());
+        }
         while (ClientSetup.BIFROST_KEY.consumeClick()) {
             Network.CHANNEL.sendToServer(new Network.BifrostKey());
         }
@@ -120,12 +137,29 @@ public final class ClientEvents {
             input.shiftKeyDown = false;
             return;
         }
+        long slam = ClientState.slamTime(player.getId());
+        if (slam >= 0 && slam < 600) {
+            if (slam > 300 && !player.onGround()) player.setDeltaMovement(0, -1.4, 0);
+            else player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+            input.leftImpulse = 0;
+            input.forwardImpulse = 0;
+            input.jumping = false;
+            return;
+        }
         boolean weapon = StormbreakerMod.isWeapon(player.getMainHandItem())
                 || StormbreakerMod.isWeapon(player.getOffhandItem());
         if (player.getAbilities().flying && weapon) {
             if (player.getPersistentData().getInt("mjolnirDash") <= 0) {
                 double speed = Minecraft.getInstance().options.keySprint.isDown() ? 1.6 : 0.8;
-                player.setDeltaMovement(input.up ? player.getLookAngle().scale(speed) : Vec3.ZERO);
+                Vec3 move = input.up ? player.getLookAngle().scale(speed) : Vec3.ZERO;
+                float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+                Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+                Vec3 right = new Vec3(-ahead.z, 0, ahead.x);
+                double slow = speed * 0.6;
+                if (input.down) move = move.subtract(ahead.scale(slow));
+                if (input.right) move = move.add(right.scale(slow));
+                if (input.left) move = move.subtract(right.scale(slow));
+                player.setDeltaMovement(move);
             }
             input.leftImpulse = 0;
             input.forwardImpulse = 0;

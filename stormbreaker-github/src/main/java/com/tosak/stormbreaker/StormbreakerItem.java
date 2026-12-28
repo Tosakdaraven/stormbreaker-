@@ -25,7 +25,7 @@ public class StormbreakerItem extends SwordItem {
 
     public StormbreakerItem() {
         // 1 (jogador) + 4 (netherite) + 5 = 10 de dano
-        super(Tiers.NETHERITE, 5, -3.0F, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+        super(Tiers.NETHERITE, 5, -2.8F, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override

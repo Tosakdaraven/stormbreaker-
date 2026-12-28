@@ -41,7 +41,7 @@ public class ThorPose implements IAnimation {
 
     @Override
     public boolean isActive() {
-        return flying() || beaming() || spinning() || spinArm > 0.001F || fly > 0.001F || beam > 0.001F;
+        return ClientState.slamTime(player.getId()) >= 0 || flying() || beaming() || spinning() || spinArm > 0.001F || fly > 0.001F || beam > 0.001F;
     }
 
     @Override
@@ -64,7 +64,10 @@ public class ThorPose implements IAnimation {
         lastY = player.getY();
         lastZ = player.getZ();
         double flat = Math.sqrt(dx * dx + dz * dz);
-        boolean moving = flying && (flat > 0.15 || dy > 0.1);
+        // só deita quando vai para a frente; de lado ou de ré continua em pé
+        float view = player.getYRot() * Mth.DEG_TO_RAD;
+        boolean forward = -dx * Mth.sin(view) + dz * Mth.cos(view) > flat * 0.7;
+        boolean moving = flying && (flat > 0.15 && forward || dy > 0.1);
         // subindo: corpo em pé; avançando: corpo deitado atrás do machado
         float lean = moving ? (float) Mth.clamp(Math.atan2(flat, Math.max(dy, 0) + 0.02), 0.0, 1.5) : 0F;
         fly = Mth.approach(fly, flying ? 1F : 0F, 0.2F);
@@ -88,6 +91,8 @@ public class ThorPose implements IAnimation {
 
     @Override
     public Vec3f get3DTransform(String part, TransformType type, float tickDelta, Vec3f value) {
+        long slam = ClientState.slamTime(player.getId());
+        if (slam >= 0) return slamPose(part, type, value, slam);
         if (type != TransformType.ROTATION) return value;
         float f = Mth.lerp(delta, flyO, fly);
         float p = Mth.lerp(delta, pullO, pull);
@@ -121,6 +126,27 @@ public class ThorPose implements IAnimation {
             float side = part.equals("rightLeg") ? 1F : -1F;
             return mix(value, new Vec3f(0.12F + 0.1F * wave * side * (1F - p * 0.6F), 0F, 0.03F * side), f);
         }
+        return value;
+    }
+
+    /** Ergue a arma com as duas mãos e bate no chão. */
+    private Vec3f slamPose(String part, TransformType type, Vec3f value, long ms) {
+        float raise = Mth.clamp(ms / 300F, 0F, 1F);
+        float hit = Mth.clamp((ms - 350) / 150F, 0F, 1F);
+        float out = Mth.clamp((ClientState.SLAM_MILLIS - ms) / 200F, 0F, 1F);
+        if (type == TransformType.POSITION) {
+            return part.equals("body") ? new Vec3f(value.getX(), value.getY() + (0.35F * raise - 0.7F * hit) * out,
+                    value.getZ()) : value;
+        }
+        if (type != TransformType.ROTATION) return value;
+        if (part.equals("rightArm") || part.equals("leftArm")) {
+            float side = part.equals("rightArm") ? 1F : -1F;
+            return mix(value, new Vec3f(Mth.lerp(hit, -3.0F * raise, -0.6F), -0.2F * side, 0F), out);
+        }
+        if (part.equals("body")) return mix(value, new Vec3f(Mth.lerp(hit, 0.2F * raise, -0.7F), 0F, 0F), out);
+        if (part.equals("head")) return mix(value, new Vec3f(Mth.lerp(hit, -0.3F * raise, 0.4F), 0F, 0F), out);
+        if (part.equals("rightLeg")) return mix(value, new Vec3f(-0.8F * hit, 0F, 0F), out);
+        if (part.equals("leftLeg")) return mix(value, new Vec3f(0.6F * hit, 0F, 0F), out);
         return value;
     }
 

@@ -12,5 +12,6 @@
   "key.stormbreaker.power": "Poder da arma",
   "message.stormbreaker.cooldown": "Recarregando: %ss",
   "message.stormbreaker.no_target": "Mire em uma criatura.",
-  "key.stormbreaker.bifrost": "Abrir a Bifrost"
+  "key.stormbreaker.bifrost": "Abrir a Bifrost",
+  "key.stormbreaker.storm": "Tempestade de trovões"
 }

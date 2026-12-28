@@ -45,6 +45,12 @@ public final class Network {
     public record BifrostKey() {
     }
 
+    public record StormKey() {
+    }
+
+    public record SlamAnim(int entityId) {
+    }
+
     public record BifrostOpen() {
     }
 
@@ -78,6 +84,15 @@ public final class Network {
                 buf -> new BifrostChoice(buf.readVarInt()),
                 (msg, context) -> onServer(context, player -> Bifrost.choose(player, msg.destination())),
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(9, StormKey.class, (msg, buf) -> {
+        }, buf -> new StormKey(), (msg, context) -> onServer(context, Powers::storm),
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(10, SlamAnim.class, (msg, buf) -> buf.writeVarInt(msg.entityId()),
+                buf -> new SlamAnim(buf.readVarInt()), (msg, context) -> {
+                    context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                            () -> () -> ClientState.slam(msg.entityId())));
+                    context.get().setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(4, Effect.class, (msg, buf) -> {
             buf.writeVarInt(msg.type());
             buf.writeDouble(msg.x());
@@ -131,6 +146,10 @@ public final class Network {
 
     public static void openBifrost(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BifrostOpen());
+    }
+
+    public static void sendSlam(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new SlamAnim(player.getId()));
     }
 
     public static void sendEffect(ServerPlayer player, int type, net.minecraft.world.phys.Vec3 at) {

@@ -4,6 +4,8 @@ import com.tosak.stormbreaker.Network;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +17,21 @@ public final class ClientState {
     static final List<Effect> EFFECTS = new ArrayList<>();
 
     record Effect(int type, Vec3 at, long start) {
+    }
+
+    private static final Map<Integer, Long> SLAMS = new HashMap<>();
+    static final long SLAM_MILLIS = 1000;
+
+    public static void slam(int id) {
+        SLAMS.put(id, System.currentTimeMillis());
+    }
+
+    /** Milissegundos desde o começo da batida no chão, ou -1. */
+    static long slamTime(int id) {
+        Long start = SLAMS.get(id);
+        if (start == null) return -1;
+        long time = System.currentTimeMillis() - start;
+        return time < SLAM_MILLIS ? time : -1;
     }
 
     public static void addEffect(int type, double x, double y, double z) {
@@ -50,6 +67,7 @@ public final class ClientState {
     public static void clear() {
         HAS_AXE.clear();
         FLYING.clear();
+        SLAMS.clear();
         CAPES.clear();
         EFFECTS.clear();
     }

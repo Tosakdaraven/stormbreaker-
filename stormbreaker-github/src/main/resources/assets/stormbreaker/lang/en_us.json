@@ -12,5 +12,6 @@
   "key.stormbreaker.power": "Weapon power",
   "message.stormbreaker.cooldown": "Recharging: %ss",
   "message.stormbreaker.no_target": "Aim at a creature.",
-  "key.stormbreaker.bifrost": "Open the Bifrost"
+  "key.stormbreaker.bifrost": "Open the Bifrost",
+  "key.stormbreaker.storm": "Thunderstorm"
 }

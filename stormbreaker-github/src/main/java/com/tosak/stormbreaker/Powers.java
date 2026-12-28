@@ -32,6 +32,16 @@ public final class Powers {
         }
     }
 
+    /** Tecla V: tempestade, com qualquer uma das armas. */
+    public static void storm(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()
+                || !StormbreakerMod.isWeapon(player.getMainHandItem())
+                && !StormbreakerMod.isWeapon(player.getOffhandItem())
+                || !ready(player, "sbStormCooldown")) return;
+        cooldown(player, "sbStormCooldown", 200);
+        Storm.start(player);
+    }
+
     private static boolean ready(ServerPlayer player, String key) {
         long left = player.getPersistentData().getLong(key) - player.level().getGameTime();
         if (left <= 0 || left > 200) return true;
@@ -61,7 +71,7 @@ public final class Powers {
             player.displayClientMessage(Component.translatable("message.stormbreaker.no_target"), true);
             return;
         }
-        cooldown(player, "sbStrikeCooldown", 80);
+        cooldown(player, "sbStrikeCooldown", 40);
         target.hurt(player.level().damageSources().playerAttack(player), 8.0F);
         Vec3 at = target.position();
         Network.sendEffect(player, Network.STRIKE, at);

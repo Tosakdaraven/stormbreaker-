@@ -38,6 +38,7 @@ public class ServerEvents {
         }
         boolean cape = !CapeSlot.stored(player).isEmpty() || hasStormbreaker(player) || CuriosCompat.wearsCape(player);
         Bifrost.tick(player);
+        Storm.tick(player);
         modifier(player, Attributes.MAX_HEALTH, HEALTH_ID, "stormbreaker health", 12.0, weapon, true);
         modifier(player, Attributes.ARMOR, ARMOR_ID, "stormbreaker cape", 20.0, cape, false);
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
