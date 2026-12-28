@@ -6,6 +6,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraftforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
@@ -37,6 +44,34 @@ public class MjolnirEvents {
     public void serverTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
         MjolnirData.get(event.getServer().overworld()).placeIfNear(event.getServer().overworld());
+    }
+
+    @SubscribeEvent
+    public void kill(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player.isCreative()
+                || !Worthiness.isAnimal(event.getEntity().getType())) return;
+        boolean carrying = ThrowState.thrownWeapon(player).is(StormbreakerMod.MJOLNIR.get())
+                || player.getInventory().contains(new ItemStack(StormbreakerMod.MJOLNIR.get()));
+        if (carrying) Worthiness.setFallen(player, true);
+    }
+
+    /** Anota quem deu a maçã dourada ao aldeão zumbi enfraquecido. */
+    @SubscribeEvent
+    public void feed(PlayerInteractEvent.EntityInteract event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof ZombieVillager zombie
+                && zombie.hasEffect(MobEffects.WEAKNESS) && event.getItemStack().is(Items.GOLDEN_APPLE)) {
+            zombie.getPersistentData().putUUID("mjolnirCurer", player.getUUID());
+        }
+    }
+
+    /** Curou um aldeão: volta a ser digno. */
+    @SubscribeEvent
+    public void cured(LivingConversionEvent.Post event) {
+        if (!(event.getEntity() instanceof ZombieVillager zombie) || !(event.getOutcome() instanceof Villager)
+                || !zombie.getPersistentData().hasUUID("mjolnirCurer") || zombie.getServer() == null) return;
+        ServerPlayer player = zombie.getServer().getPlayerList()
+                .getPlayer(zombie.getPersistentData().getUUID("mjolnirCurer"));
+        if (player != null) Worthiness.setFallen(player, false);
     }
 
     @SubscribeEvent

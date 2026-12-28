@@ -34,6 +34,9 @@ public final class Network {
     public record CapeClick() {
     }
 
+    public record Impact() {
+    }
+
     public record Effect(int type, double x, double y, double z) {
     }
 
@@ -49,6 +52,9 @@ public final class Network {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(3, CapeClick.class, (msg, buf) -> {
         }, buf -> new CapeClick(), (msg, context) -> onServer(context, CapeSlot::click),
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(5, Impact.class, (msg, buf) -> {
+        }, buf -> new Impact(), (msg, context) -> onServer(context, Dash::impact),
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(4, Effect.class, (msg, buf) -> {
             buf.writeVarInt(msg.type());

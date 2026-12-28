@@ -31,6 +31,11 @@ public final class ThrowState {
         return persisted(player).contains(KEY);
     }
 
+    /** Esquece o arremesso sem devolver o item (outra pessoa pegou ou ele caiu). */
+    public static void release(Player player) {
+        persisted(player).remove(KEY);
+    }
+
     /** A arma que está voando (vazio se nenhuma). */
     public static ItemStack thrownWeapon(Player player) {
         return isThrown(player) ? ItemStack.of(persisted(player).getCompound(KEY).getCompound("item")) : ItemStack.EMPTY;

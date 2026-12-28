@@ -1,6 +1,10 @@
 package com.tosak.stormbreaker;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.Tags;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -21,7 +25,7 @@ public final class Dash {
     public static final float DAMAGE = 20.0F;
     private static final int TICKS = 30;
     static final String TIME = "mjolnirDash", FLIGHT = "mjolnirFlight";
-    private static final String SPEED = "mjolnirDashSpeed";
+    private static final String SPEED = "mjolnirDashSpeed", IMPACT_UNTIL = "mjolnirImpactUntil";
 
     private record Sweep(Vec3 last, Set<UUID> hit) {
     }
@@ -36,6 +40,7 @@ public final class Dash {
         data.putInt(TIME, TICKS);
         data.putFloat(SPEED, speed);
         data.putBoolean(FLIGHT, true);
+        data.putLong(IMPACT_UNTIL, player.level().getGameTime() + TICKS + 20);
         data.putInt("mjolnirIdle", 0);
         player.getAbilities().mayfly = true;
         player.getAbilities().flying = true;
@@ -50,17 +55,42 @@ public final class Dash {
         }
     }
 
-    /** Impacto no chão: não quebra blocos, só fere quem está perto. */
-    private static void slam(ServerPlayer player) {
+    /** Impacto do impulso: fere quem está perto e abre uma cratera onde bateu. */
+    static void impact(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        // só vale uma vez por impulso
+        if (data.getLong(IMPACT_UNTIL) < player.level().getGameTime()) return;
+        data.remove(IMPACT_UNTIL);
+        data.putInt(TIME, 0);
+        SWEEPS.remove(player);
+
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(5.0), e -> e != player && e.isAlive())) {
             target.hurt(player.level().damageSources().playerAttack(player), DAMAGE);
             target.knockback(1.8, player.getX() - target.getX(), player.getZ() - target.getZ());
         }
+        breakBlocks(player, player.position().add(0, player.getBbHeight() * 0.5, 0)
+                .add(player.getLookAngle().scale(1.5)));
         player.serverLevel().sendParticles(ParticleTypes.EXPLOSION_EMITTER, player.getX(), player.getY() + 0.5,
                 player.getZ(), 1, 0, 0, 0, 0);
         player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2F, 0.8F);
         Network.sendEffect(player, Network.SLAM, player.position());
+    }
+
+    /**
+     * Quebra tudo em volta do ponto de impacto; só minérios dropam.
+     * Poupa blocos inquebráveis (bedrock, altar) e os que guardam dados (baús, fornalhas).
+     */
+    private static void breakBlocks(ServerPlayer player, Vec3 center) {
+        if (!player.mayBuild()) return;
+        ServerLevel level = player.serverLevel();
+        BlockPos middle = BlockPos.containing(center);
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-3, -3, -3), middle.offset(3, 3, 3))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0
+                    || pos.getCenter().distanceToSqr(center) > 2.5 * 2.5 || !level.mayInteract(player, pos)) continue;
+            level.destroyBlock(pos.immutable(), state.is(Tags.Blocks.ORES), player);
+        }
     }
 
     static void tick(Player player) {
@@ -70,8 +100,14 @@ public final class Dash {
         boolean stop = !StormbreakerMod.isWeapon(player.getMainHandItem())
                 && !StormbreakerMod.isWeapon(player.getOffhandItem());
         if (player.isLocalPlayer()) {
-            if (player.horizontalCollision && time < TICKS - 3) stop = true;
-            if (player.onGround() && player.getXRot() > 35 && time < TICKS - 2) stop = true;
+            // bateu em parede, chão ou teto: o cliente avisa o servidor
+            boolean impact = time < TICKS - 1 && (player.horizontalCollision
+                    || player.onGround() && player.getXRot() > 35
+                    || player.verticalCollision && player.getXRot() < -35);
+            if (impact && !stop) {
+                Network.CHANNEL.sendToServer(new Network.Impact());
+                stop = true;
+            }
             if (!stop) player.setDeltaMovement(player.getLookAngle().scale(data.getFloat(SPEED)));
             if (time == 1) {
                 player.setDeltaMovement(player.getDeltaMovement().scale(0.35));
@@ -94,10 +130,6 @@ public final class Dash {
                     }
                 }
                 SWEEPS.put(server, new Sweep(now, sweep.hit()));
-                if (!stop && player.onGround() && player.getXRot() > 35 && time < TICKS - 2) {
-                    slam(server);
-                    stop = true;
-                }
             }
         }
         data.putInt(TIME, stop ? 0 : time - 1);

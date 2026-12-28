@@ -2,6 +2,13 @@ package com.tosak.stormbreaker;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraftforge.common.Tags;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -77,6 +84,47 @@ public class ThrownStormbreaker extends Entity {
         return entityData.get(STUCK);
     }
 
+    /** Quebra os vidros que estiverem no caminho. */
+    private void breakGlass(ServerPlayer player, Vec3 from, Vec3 to) {
+        int steps = (int) Math.ceil(from.distanceTo(to) / 0.2) + 1;
+        for (int i = 0; i <= steps; i++) {
+            BlockPos pos = BlockPos.containing(from.lerp(to, i / (double) steps));
+            BlockState state = level().getBlockState(pos);
+            if ((state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES))
+                    && player.mayBuild() && level().mayInteract(player, pos)) {
+                level().destroyBlock(pos, false, player);
+            }
+        }
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved() && isStuck();
+    }
+
+    /** Botão direito na arma caída: pega do chão. */
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!isStuck()) return InteractionResult.PASS;
+        if (!(player instanceof ServerPlayer picker)) return InteractionResult.SUCCESS;
+        if (weapon().is(StormbreakerMod.MJOLNIR.get()) && !Worthiness.isWorthy(picker)) {
+            picker.displayClientMessage(Component.translatable("message.stormbreaker.unworthy"), true);
+            return InteractionResult.CONSUME;
+        }
+        if (!(picker.serverLevel().getPlayerByUUID(owner) instanceof ServerPlayer thrower)
+                || !ThrowState.isCurrent(thrower, getUUID())) return InteractionResult.CONSUME;
+        if (thrower == picker) {
+            ThrowState.giveBack(picker);
+        } else {
+            ItemStack stack = weapon().copy();
+            ThrowState.release(thrower);
+            if (picker.getMainHandItem().isEmpty()) picker.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            else if (!picker.getInventory().add(stack)) picker.drop(stack, false);
+        }
+        discard();
+        return InteractionResult.CONSUME;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -95,6 +143,15 @@ public class ThrownStormbreaker extends Entity {
             discard(); // o servidor devolve o machado ao dono (ver ThrowState)
             return;
         }
+        // o dono deixou de ser digno: o Mjolnir fica no chão esperando outra pessoa
+        if (tickCount % 5 == 0 && weapon().is(StormbreakerMod.MJOLNIR.get()) && !Worthiness.isWorthy(player)) {
+            ItemEntity fallen = new ItemEntity(server, getX(), getY() + 0.2, getZ(), weapon().copy());
+            fallen.setDeltaMovement(Vec3.ZERO);
+            ThrowState.release(player);
+            server.addFreshEntity(fallen);
+            discard();
+            return;
+        }
         if (distanceToSqr(player) > 160 * 160) recall();
         if (returning) {
             Vec3 delta = player.getEyePosition().add(0, -0.5, 0).subtract(position());
@@ -105,9 +162,12 @@ public class ThrownStormbreaker extends Entity {
                 }
                 return;
             }
-            move(player, position().add(delta.normalize().scale(2.0)));
+            Vec3 back = position().add(delta.normalize().scale(2.0));
+            breakGlass(player, position(), back);
+            move(player, back);
         } else if (!isStuck()) {
             Vec3 next = position().add(direction.scale(SPEED));
+            breakGlass(player, position(), next);
             BlockHitResult block = level().clip(new ClipContext(position(), next,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             boolean blocked = block.getType() != HitResult.Type.MISS;
