@@ -38,7 +38,7 @@ public final class Powers {
                 || !StormbreakerMod.isWeapon(player.getMainHandItem())
                 && !StormbreakerMod.isWeapon(player.getOffhandItem())
                 || !ready(player, "sbStormCooldown")) return;
-        cooldown(player, "sbStormCooldown", 200);
+        cooldown(player, "sbStormCooldown", 180);
         Storm.start(player);
     }
 
@@ -55,7 +55,7 @@ public final class Powers {
     }
 
     private static void shockwave(ServerPlayer player) {
-        cooldown(player, "sbShockCooldown", 60);
+        cooldown(player, "sbShockCooldown", 40);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(6.0), e -> e != player && e.isAlive() && e.distanceToSqr(player) <= 36)) {
             target.hurt(player.level().damageSources().playerAttack(player), 7.0F);
@@ -71,7 +71,7 @@ public final class Powers {
             player.displayClientMessage(Component.translatable("message.stormbreaker.no_target"), true);
             return;
         }
-        cooldown(player, "sbStrikeCooldown", 40);
+        cooldown(player, "sbStrikeCooldown", 20);
         target.hurt(player.level().damageSources().playerAttack(player), 8.0F);
         Vec3 at = target.position();
         Network.sendEffect(player, Network.STRIKE, at);

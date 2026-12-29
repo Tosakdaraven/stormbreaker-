@@ -1,6 +1,8 @@
 package com.tosak.stormbreaker;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -8,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -48,7 +51,10 @@ public final class ThrowState {
     private static ThrownStormbreaker find(ServerPlayer player) {
         if (!isThrown(player)) return null;
         Entity entity = player.serverLevel().getEntity(persisted(player).getCompound(KEY).getUUID("entity"));
-        return entity instanceof ThrownStormbreaker axe && !axe.isRemoved() ? axe : null;
+        if (!(entity instanceof ThrownStormbreaker axe) || axe.isRemoved()) return null;
+        if (player.serverLevel().isPositionEntityTicking(axe.blockPosition())) return axe;
+        axe.discard(); // congelada numa área não simulada
+        return null;
     }
 
     /** Tecla G: lança ou chama de volta. */
@@ -57,7 +63,7 @@ public final class ThrowState {
         if (isThrown(player)) {
             ThrownStormbreaker axe = find(player);
             if (axe != null) axe.recall();
-            else giveBack(player);
+            else respawn(player, false);
             return;
         }
         for (InteractionHand hand : InteractionHand.values()) {
@@ -79,9 +85,42 @@ public final class ThrowState {
         }
     }
 
-    /** Se a entidade sumiu (chunk, portal, relog), devolve o item sozinho. */
+    /** Guarda onde a arma está, para poder recriá-la no mesmo lugar. */
+    static void track(ServerPlayer player, ThrownStormbreaker axe) {
+        CompoundTag tag = persisted(player).getCompound(KEY);
+        tag.putDouble("x", axe.getX());
+        tag.putDouble("y", axe.getY());
+        tag.putDouble("z", axe.getZ());
+        tag.putString("dim", axe.level().dimension().location().toString());
+        tag.putBoolean("resting", axe.isStuck());
+    }
+
+    /**
+     * Se a entidade sumiu (chunk descarregado, portal, relog), o item NÃO volta sozinho para o
+     * inventário: a arma parada reaparece onde estava, e a que voava continua voltando.
+     */
     public static void recoverIfLost(ServerPlayer player) {
-        if (player.isAlive() && isThrown(player) && find(player) == null) giveBack(player);
+        if (player.tickCount % 10 != 0 || !player.isAlive() || !isThrown(player) || find(player) != null) return;
+        respawn(player, persisted(player).getCompound(KEY).getBoolean("resting"));
+    }
+
+    private static void respawn(ServerPlayer player, boolean resting) {
+        CompoundTag tag = persisted(player).getCompound(KEY);
+        ServerLevel level = player.serverLevel();
+        boolean here = tag.contains("x") && tag.getString("dim").equals(level.dimension().location().toString());
+        Vec3 at = here ? new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"))
+                : player.position().add(0, 30, 0); // outra dimensão: desce do céu
+        if (resting) {
+            // espera o dono chegar perto (ou apertar G)
+            if (!here || !level.isPositionEntityTicking(BlockPos.containing(at))) return;
+        } else if (at.distanceToSqr(player.position()) > 48 * 48) {
+            at = player.position().add(at.subtract(player.position()).normalize().scale(48));
+        }
+        ThrownStormbreaker axe = StormbreakerMod.THROWN.get().create(level);
+        if (axe == null) return;
+        axe.restore(player, ItemStack.of(tag.getCompound("item")), at, resting);
+        tag.putUUID("entity", axe.getUUID());
+        level.addFreshEntity(axe);
     }
 
     public static void giveBack(ServerPlayer player) {

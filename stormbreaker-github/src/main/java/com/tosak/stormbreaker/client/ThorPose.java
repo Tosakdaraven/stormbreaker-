@@ -13,11 +13,8 @@ import net.minecraft.world.InteractionHand;
 /** Poses de voo e de disparo dos raios, via Player Animator. */
 public class ThorPose implements IAnimation {
     private final AbstractClientPlayer player;
-    private static final int SPIN_TICKS = 14;
     private float fly, flyO, pull, pullO, tilt, tiltO, beam, beamO, delta;
-    private int spin;
     private float spinArm, spinArmO;
-    private boolean wasFlying;
     private double lastX = Double.NaN, lastY, lastZ;
 
     public ThorPose(AbstractClientPlayer player) {
@@ -53,9 +50,6 @@ public class ThorPose implements IAnimation {
         spinArmO = spinArm;
         spinArm = Mth.approach(spinArm, spinning() ? 1F : 0F, 0.34F);
         boolean flying = flying();
-        if (flying && !wasFlying) spin = SPIN_TICKS;
-        else if (spin > 0) spin--;
-        wasFlying = flying;
 
         // o Player Animator atualiza no começo do tick, quando xo == x; por isso comparamos com o tick anterior
         if (Double.isNaN(lastX)) { lastX = player.getX(); lastY = player.getY(); lastZ = player.getZ(); }
@@ -108,9 +102,6 @@ public class ThorPose implements IAnimation {
         }
         if (part.equals(arm)) {
             Vec3f target = new Vec3f(Mth.lerp(p, -0.5F, -3.1F), 0F, 0F);
-            if (spin > 0) { // decolagem: gira o machado antes de ser puxado
-                target = new Vec3f(-(SPIN_TICKS - spin + delta) * 0.9F, 0F, 0F);
-            }
             Vec3f out = mix(mix(value, target, f), new Vec3f(-Mth.HALF_PI + pitch, yaw, 0F), b);
             float side = arm.equals("rightArm") ? 1F : -1F; // braço ao lado do corpo para girar o martelo
             return mix(out, new Vec3f(-0.75F, 0F, 0.35F * side), Mth.lerp(delta, spinArmO, spinArm));

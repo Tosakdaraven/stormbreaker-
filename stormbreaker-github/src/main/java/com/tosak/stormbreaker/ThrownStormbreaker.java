@@ -73,6 +73,16 @@ public class ThrownStormbreaker extends Entity {
         setPos(start.x, start.y, start.z);
     }
 
+    /** Recria a arma onde ela estava: parada no chão ou voltando para o dono. */
+    void restore(ServerPlayer player, ItemStack stack, Vec3 at, boolean resting) {
+        owner = player.getUUID();
+        entityData.set(WEAPON, stack);
+        entityData.set(STUCK, resting);
+        returning = !resting;
+        setRot(player.getYRot(), 0);
+        setPos(at.x, at.y, at.z);
+    }
+
     public void recall() {
         if (returning) return;
         returning = true;
@@ -152,7 +162,7 @@ public class ThrownStormbreaker extends Entity {
             discard();
             return;
         }
-        if (distanceToSqr(player) > 160 * 160) recall();
+        ThrowState.track(player, this);
         if (returning) {
             Vec3 delta = player.getEyePosition().add(0, -0.5, 0).subtract(position());
             if (delta.length() <= 2.2) {
@@ -163,6 +173,10 @@ public class ThrownStormbreaker extends Entity {
                 return;
             }
             Vec3 back = position().add(delta.normalize().scale(2.0));
+            // longe demais para o servidor simular: continua o caminho a partir de fora da vista
+            if (delta.length() > 96 && !server.isPositionEntityTicking(BlockPos.containing(back))) {
+                back = player.position().subtract(delta.normalize().scale(96));
+            }
             breakGlass(player, position(), back);
             move(player, back);
         } else if (!isStuck()) {
